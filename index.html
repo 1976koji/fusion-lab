@@ -27,7 +27,7 @@ tr.current{background:#143d48;color:#a5ffef}#risks{display:grid;grid-template-co
 @media(max-width:840px){.opsLayout{grid-template-columns:1fr}#radcards{grid-template-columns:1fr 1fr}#radcards button{font-size:12px;padding:8px}#radcards strong{font-size:16px}#radgraph{min-height:86px}}
 
 </style>
-<header><b><em>◉ FUSION LAB</em>　関東電力シミュレーター</b><div class="flex"><small>仮想系統・防災演習用　v0.6</small><button style="background:#65ecd0;color:#071426" onclick="document.getElementById('materials').scrollIntoView()">材料の自動選別</button><button onclick="document.getElementById('balance').scrollIntoView()">熱の両立条件</button><button onclick="document.getElementById('contain').scrollIntoView()">炉損傷CG</button><button id="radShort"  onclick="document.getElementById('radiation').scrollIntoView()">放射線</button><button onclick="document.getElementById('recovery').scrollIntoView()">復旧演習</button><button onclick="document.getElementById('service').scrollIntoView()">部品保全</button><button id="wall">炉壁実験 ↗</button><button id="csv">CSV 保存</button></div></header>
+<style>#locale{display:inline-flex;align-items:center;padding:8px 14px;border:1px solid #56d6c6;border-radius:20px;text-decoration:none;font-weight:650;font-size:14px}#locale:hover,#locale:focus{background:#65ecd0;color:#071426}header>b{flex:1}header>.flex{flex-basis:100%;justify-content:flex-start}select{max-width:100%}label{min-width:0}html:lang(en) th,html:lang(en) td{white-space:normal;line-height:1.3}html:lang(en) h3{line-height:1.35}html:lang(en) svg text{letter-spacing:0}@media(max-width:650px){header>b{font-size:15px}header>b em{display:block}html:lang(en) button{white-space:normal}html:lang(en) .flex{flex-wrap:wrap}}</style><header><b><em>◉ FUSION LAB</em>　関東電力シミュレーター</b><a id="locale" href="./en.html" hreflang="en" lang="en">◎ English</a><div class="flex"><small>仮想系統・防災演習用　v0.7</small><button style="background:#65ecd0;color:#071426" onclick="document.getElementById('materials').scrollIntoView()">材料の自動選別</button><button onclick="document.getElementById('balance').scrollIntoView()">熱の両立条件</button><button onclick="document.getElementById('contain').scrollIntoView()">炉損傷CG</button><button id="radShort"  onclick="document.getElementById('radiation').scrollIntoView()">放射線</button><button onclick="document.getElementById('recovery').scrollIntoView()">復旧演習</button><button onclick="document.getElementById('service').scrollIntoView()">部品保全</button><button id="wall">炉壁実験 ↗</button><button id="csv">CSV 保存</button></div></header>
 <section>
 <div id="choices"><label>災害<select id="mode" aria-label="シナリオ"></select></label><label>設置先<select id="site"></select></label><label>電源<select id="tech"></select></label><label><input id="equal" type="checkbox"> 発電端を1,000 MWに統一</label><label><input id="online" type="checkbox"> 定格運転から開始</label></div>
 <p id="scenario"></p><nav><div class="flex"><button id="play">▶ 再生</button><button id="start">先頭へ</button><button id="event">14時へ</button><button id="next">＋30分</button><select id="speed" aria-label="再生速度"><option value="850">標準</option><option value="250">高速</option><option value="1800">低速</option></select></div><span id="clock"></span></nav>
@@ -881,4 +881,35 @@ for(let id of ['coldK','hotK','capP','floorP','guard','metric'])$(id).oninput=se
 $('matReset').onclick=()=>{for(let [k,v] of Object.entries({coldK:900,hotK:1400,capP:-3,floorP:-1,metric:'ratio'}))$(k).value=v;$('guard').checked=true;selection()}
 selection()
 
+</script><script>;(()=>{
+ const key='fusion-lab:language:v07', link=$('locale')
+ const fields=()=>Array.from(document.querySelectorAll('input[id],select[id]'))
+ link.addEventListener('click',e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+  try{
+   const values=Object.fromEntries(fields().map(el=>[el.id,el.type==='checkbox'?el.checked:el.tagName==='SELECT'?el.selectedIndex:el.value]))
+   sessionStorage.setItem(key,JSON.stringify({values,p,index,camera,selected,to:link.hreflang}))
+  }catch{} // Basic navigation still works when storage is disabled.
+ })
+ let data
+ try{data=JSON.parse(sessionStorage.getItem(key));sessionStorage.removeItem(key)}catch{}
+ if(!data||data.to!==document.documentElement.lang)return
+ for(const el of fields()){
+  const v=data.values[el.id]
+  if(el.type==='checkbox')el.checked=!!v
+  else if(el.tagName==='SELECT'){if(Number.isInteger(v)&&v>=0&&v<el.options.length)el.selectedIndex=v}
+  else if(el.type==='range')el.value=v
+ }
+ for(const name of Object.keys(base)){
+  const el=$(name)
+  if(!el)continue
+  p[name]=el.type==='checkbox'?+el.checked:+el.value
+ }
+ if(p.equal)for(const k of ['heat','eta','aux'])if(Number.isFinite(data.p[k]))p[k]=data.p[k]
+ index=+$('seek').value
+ monitorZone=+$('zone').value
+ if(Number.isInteger(data.camera)&&data.camera>=-1&&data.camera<=4)camera=data.camera
+ if(Number.isInteger(data.selected)&&data.selected>=0&&data.selected<7)selected=data.selected
+ pause();recalc();updateHeat();selection()
+})()
 </script></html>
